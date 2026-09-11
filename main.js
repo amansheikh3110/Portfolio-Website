@@ -207,14 +207,32 @@ loadingManager.onLoad = () => {
   canvas.classList.add('is-ready');
 };
 
-AVATAR_IMAGES.forEach((path, i) => {
-  textureLoader.load(path, (tex) => {
-    uniforms.uImageResolutions.value[i].set(tex.image.width, tex.image.height);
-    // Slots are pre-filled with the shared placeholder; overwrite just this
-    // one in place so partially-loaded state never binds an invalid sampler.
-    uniforms.uTextures.value[i] = tex;
-  });
-});
+// A failed load (flaky mobile connection, timeout, etc.) used to fail
+// completely silently: LoadingManager still counts it as "done" either way,
+// so the cycle would reach that avatar's slot and just show nothing, with
+// no error visible anywhere to explain why. One retry covers the common
+// transient case; if it still fails, at least it's logged instead of silent.
+function loadAvatar(path, i, isRetry = false) {
+  textureLoader.load(
+    path,
+    (tex) => {
+      uniforms.uImageResolutions.value[i].set(tex.image.width, tex.image.height);
+      // Slots are pre-filled with the shared placeholder; overwrite just this
+      // one in place so partially-loaded state never binds an invalid sampler.
+      uniforms.uTextures.value[i] = tex;
+    },
+    undefined,
+    (err) => {
+      if (!isRetry) {
+        loadAvatar(path, i, true);
+      } else {
+        console.error(`Avatar failed to load after retry, slot ${i} will stay blank:`, path, err);
+      }
+    }
+  );
+}
+
+AVATAR_IMAGES.forEach((path, i) => loadAvatar(path, i));
 
 // --- Mouse & Velocity Physics ---
 const mouse = new THREE.Vector2(-2, -2); // Target mouse
@@ -250,9 +268,19 @@ function updateSubjectFraming() {
 updateSubjectFraming();
 
 // --- Resize Handler ---
+// Mobile browsers hide/show their address bar as you scroll, which changes
+// window.innerHeight (and fires a real 'resize' event) without the window
+// actually being resized by the user. Reacting to that mid-scroll snapped
+// the portrait's cover-fit to the new height, reading as a sudden
+// enlargement right as the hero was fading out. Width is what actually
+// changes on a real resize or orientation change; height-only changes are
+// almost always just the browser chrome, so those are ignored.
+let lastResizeWidth = window.innerWidth;
 window.addEventListener('resize', () => {
   const w = window.innerWidth;
   const h = window.innerHeight;
+  if (w === lastResizeWidth) return;
+  lastResizeWidth = w;
   renderer.setSize(w, h);
   uniforms.uResolution.value.set(w, h);
   updateSubjectFraming();
