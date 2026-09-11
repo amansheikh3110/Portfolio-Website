@@ -32,10 +32,10 @@ inject();
 // also technically work for a site hosted at domain root, but absolute is
 // correct regardless of what path the page is ever served from.
 const AVATAR_IMAGES = [
+  '/assets/spider-verse-style.png',
   '/assets/without-helmet-portrait.png',
   '/assets/manga-style.png',
   '/assets/black-white-style.png',
-  '/assets/spider-verse-style.png',
   '/assets/with-helmet-portrait.png',
   '/assets/black-mask-portrait.png',
   // '/assets/your_fourth_avatar.png',
