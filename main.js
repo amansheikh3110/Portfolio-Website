@@ -19,12 +19,12 @@ import {
 // All images should share the same crop/framing/lighting as the existing
 // two, or the glitch cut will visibly "jump" between mismatched portraits.
 const AVATAR_IMAGES = [
-  './without-helmet-portrait.png',
-  './manga-style.png',
-  './black-white.png',
-  './spider-verse-style.png',
-  './with-helmet-portrait.png',
-  './black-mask-portrait.png',
+  './assets/without-helmet-portrait.png',
+  './assets/manga-style.png',
+  './assets/black-white-style.png',
+  './assets/spider-verse-style.png',
+  './assets/with-helmet-portrait.png',
+  './assets/black-mask-portrait.png',
   // './your_fourth_avatar.png',
 ];
 
