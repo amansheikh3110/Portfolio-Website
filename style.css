@@ -219,9 +219,18 @@ canvas.is-ready {
   inset: 0;
   z-index: 2;
   pointer-events: none;
+  /* The vertical gradient's last stop used to ramp back up to 0.65 opacity
+     at #app's very bottom edge, then that darkening vanished instantly the
+     moment you scrolled past it into .site-content (since .scrim is scoped
+     to #app, not the whole page) -- a hard brightness "seam" right where
+     the portrait, still fading via uHeroFade, is often still partly
+     visible. Ending on transparent instead removes the cliff; the portrait
+     itself fading out (see updateHeroFade in main.js) is what's actually
+     responsible for it being gone by the time this boundary scrolls into
+     view, not the scrim. */
   background:
     linear-gradient(90deg, rgba(3, 3, 5, 0.82) 0%, rgba(3, 3, 5, 0.55) 32%, rgba(3, 3, 5, 0.12) 58%, transparent 72%),
-    linear-gradient(180deg, rgba(3, 3, 5, 0.5) 0%, transparent 18%, transparent 78%, rgba(3, 3, 5, 0.65) 100%);
+    linear-gradient(180deg, rgba(3, 3, 5, 0.5) 0%, transparent 18%, transparent 100%);
 }
 
 /* --- Header --- */
@@ -1205,8 +1214,15 @@ canvas.is-ready {
   grid-template-columns: 1.5fr 1fr;
   gap: 32px;
   border: 1px solid var(--hairline);
-  background: var(--panel);
+  background: rgba(12, 12, 14, 0.75);
   padding: 24px;
+  transition: background 0.3s ease;
+}
+
+.timeline-item:hover .timeline-body {
+  /* Lets the animated background shader show through on hover instead of
+     sitting behind a fully opaque panel, matching the About/Projects boxes. */
+  background: rgba(12, 12, 14, 0.28);
 }
 
 .timeline-outcomes {
@@ -1282,15 +1298,17 @@ canvas.is-ready {
 .project-row {
   display: grid;
   grid-template-columns: 1.6fr 1fr;
-  background: #09090b;
+  background: rgba(9, 9, 11, 0.75);
   border: 1px solid var(--hairline-solid);
-  transition: border-color 0.25s ease;
+  transition: border-color 0.25s ease, background 0.3s ease;
 }
 
 .project-row:hover {
   /* Reference uses hover:border-ember/70 (70% opacity) -- var(--accent-dim)
      is only 15% and read as barely-there next to it. */
   border-color: rgba(255, 77, 0, 0.7);
+  /* Thins out to let the animated background shader show through. */
+  background: rgba(9, 9, 11, 0.28);
 }
 
 .project-row-main,
@@ -1305,10 +1323,15 @@ canvas.is-ready {
 /* Reference's right panel is bg-black -- a touch DARKER than the card, not
    lighter/greyer. */
 .project-row-panel {
-  background: #000000;
+  background: rgba(0, 0, 0, 0.8);
   display: flex;
   flex-direction: column;
   gap: 18px;
+  transition: background 0.3s ease;
+}
+
+.project-row:hover .project-row-panel {
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .project-top {
@@ -1729,7 +1752,11 @@ canvas.is-ready {
     bottom: auto;
     transform: none;
     max-width: none;
-    margin-top: 85vh;
+    /* Portrait pushed up (see updateSubjectFraming's mobile branch in
+       main.js) and this pulled up to match, so the kicker + name are
+       already visible under the image at the starting screen, with the
+       rest of the hero copy revealed just after scrolling begins. */
+    margin-top: 72vh;
     padding: 64px 24px 32px;
     background: transparent;
   }

@@ -227,7 +227,7 @@ window.addEventListener('touchmove', (e) => {
 function updateSubjectFraming() {
   const aspect = window.innerWidth / window.innerHeight;
   if (aspect < 0.9) {
-    uniforms.uSubjectOffset.value.set(0.0, -0.1);
+    uniforms.uSubjectOffset.value.set(0.0, -0.001);
     uniforms.uSubjectScale.value = 0.82;
   } else {
     uniforms.uSubjectOffset.value.set(0.08, -0.04);
@@ -248,18 +248,29 @@ window.addEventListener('resize', () => {
 // --- Hero fade on scroll ---
 // The canvas is now pinned full-viewport (position:fixed in CSS) so the
 // background smoke shows through every section, but the portrait itself
-// should still only live in the hero -- fade it out over the hero's own
-// height so it's gone with a little room to spare before content starts.
+// should still only live in the hero -- fade it out over a fraction of the
+// hero's own height so it's fully gone with room to spare before #app's
+// boundary (and whatever section follows) scrolls into view. Shortened from
+// 0.85 -- at that distance the portrait was often still partly visible by
+// the time the boundary came into view, and since .scrim's own darkening is
+// confined to #app, that read as the portrait "surviving" into the next
+// section instead of cleanly fading away first.
 function updateHeroFade() {
-  const fadeDistance = window.innerHeight * 0.85;
-  uniforms.uHeroFade.value = THREE.MathUtils.clamp(1 - window.scrollY / fadeDistance, 0, 1);
+  // Stay fully opaque for a short initial scroll so the very first bit of
+  // scrolling doesn't already let the smoke show through the portrait --
+  // the fade only starts once you've scrolled a deliberate amount, not on
+  // the very first pixel of movement.
+  const holdDistance = 120;
+  const fadeDistance = window.innerHeight * 0.55;
+  const progress = Math.max(0, window.scrollY - holdDistance);
+  const heroFade = THREE.MathUtils.clamp(1 - progress / fadeDistance, 0, 1);
+  uniforms.uHeroFade.value = heroFade;
 
-  // Delay the background fade-in until the user has scrolled past 100px.
-  // This guarantees absolutely no box at the starting screen.
-  const startFade = 100;
-  const fadeRange = window.innerHeight * 0.35;
-  const bgOpacity = THREE.MathUtils.clamp((window.scrollY - startFade) / fadeRange, 0, 1);
-  document.documentElement.style.setProperty('--hero-bg-opacity', bgOpacity);
+  // The mobile hero-text backdrop (.hero::before, see style.css) fades in as
+  // a direct mirror of the portrait fading out -- one source of truth
+  // instead of two independently-tuned scroll formulas that can drift out
+  // of sync with each other.
+  document.documentElement.style.setProperty('--hero-bg-opacity', 1 - heroFade);
 }
 window.addEventListener('scroll', updateHeroFade, { passive: true });
 updateHeroFade();
