@@ -32,9 +32,9 @@ inject();
 // also technically work for a site hosted at domain root, but absolute is
 // correct regardless of what path the page is ever served from.
 const AVATAR_IMAGES = [
-  '/assets/spider-verse-style.png',
   '/assets/without-helmet-portrait.png',
   '/assets/manga-style.png',
+  '/assets/spider-verse-style.png',
   '/assets/black-white-style.png',
   '/assets/with-helmet-portrait.png',
   '/assets/black-mask-portrait.png',
@@ -105,9 +105,11 @@ const uniforms = {
   // real avatar images finish loading; real textures overwrite slots
   // in-place as they arrive, see loadAvatars() below.
   uTextures: { value: new Array(MAX_AVATAR_TEXTURES).fill(placeholderTexture()) },
-  // If this is 1, mod-by-1 always resolves to index 0 -- safely just never
-  // swaps, rather than cycling into an unloaded/placeholder slot.
-  uTextureCount: { value: AVATAR_IMAGES.length },
+  // Starts at 0 and only ever counts avatars that have *actually* finished
+  // loading -- see loadAvatar()/revealForeground() below. The foreground
+  // layer stays discarded (uHasImages 0) until this is at least 1, so a
+  // mod-by-0 in the shader's cycle math never happens.
+  uTextureCount: { value: 0 },
   uCycleLength: { value: GLITCH_CYCLE_SECONDS },
   uBurstLength: { value: GLITCH_BURST_SECONDS },
   // 1 in the hero, fades to 0 as you scroll past it -- see updateHeroFade().
@@ -190,49 +192,62 @@ foregroundPlane.renderOrder = 2;
 scene.add(foregroundPlane);
 
 // --- Asset Loading ---
-const loadingManager = new THREE.LoadingManager();
-const textureLoader = new THREE.TextureLoader(loadingManager);
+// A fixed "load all 6, then cycle through all 6" scheme meant any single
+// avatar failing to load (flaky connection, a device that struggles with one
+// particular file, whatever the cause) left a permanently blank slot in the
+// rotation -- on some phones that showed as "first couple of avatars play,
+// then it goes blank forever" once the cycle reached that gap.
+//
+// Instead, textures are packed into uTextures/uImageResolutions in the order
+// they actually finish loading (not their original AVATAR_IMAGES index), and
+// uTextureCount only ever reflects how many have *successfully* arrived so
+// far. The shader cycles mod uTextureCount, so it always loops cleanly
+// through whatever subset of avatars a given device actually managed to
+// load -- 2 on one phone, 6 on another, still just loops instead of ever
+// hitting a dead slot. The reveal (first paint of the foreground layer)
+// fires the moment the FIRST avatar succeeds, rather than waiting on every
+// one of them.
+const textureLoader = new THREE.TextureLoader();
+let loadedAvatarCount = 0;
+let revealed = false;
 
-loadingManager.onLoad = () => {
+function revealForeground() {
+  if (revealed) return;
+  revealed = true;
   uniforms.uHasImages.value = 1;
-  // clock is declared further down but this callback only ever runs
-  // asynchronously (after all textures finish loading), by which point the
-  // synchronous setup below -- including the clock -- has already run.
   uniforms.uRevealTime.value = clock.getElapsedTime();
 
   const loadingEl = document.getElementById('loading');
-  loadingEl.style.opacity = '0';
-  setTimeout(() => loadingEl.remove(), 500);
-
+  if (loadingEl) {
+    loadingEl.style.opacity = '0';
+    setTimeout(() => loadingEl.remove(), 500);
+  }
   canvas.classList.add('is-ready');
-};
+}
 
-// A failed load (flaky mobile connection, timeout, etc.) used to fail
-// completely silently: LoadingManager still counts it as "done" either way,
-// so the cycle would reach that avatar's slot and just show nothing, with
-// no error visible anywhere to explain why. One retry covers the common
-// transient case; if it still fails, at least it's logged instead of silent.
-function loadAvatar(path, i, isRetry = false) {
+function loadAvatar(path, isRetry = false) {
   textureLoader.load(
     path,
     (tex) => {
-      uniforms.uImageResolutions.value[i].set(tex.image.width, tex.image.height);
-      // Slots are pre-filled with the shared placeholder; overwrite just this
-      // one in place so partially-loaded state never binds an invalid sampler.
-      uniforms.uTextures.value[i] = tex;
+      const slot = loadedAvatarCount;
+      uniforms.uImageResolutions.value[slot].set(tex.image.width, tex.image.height);
+      uniforms.uTextures.value[slot] = tex;
+      loadedAvatarCount += 1;
+      uniforms.uTextureCount.value = loadedAvatarCount;
+      revealForeground();
     },
     undefined,
     (err) => {
       if (!isRetry) {
-        loadAvatar(path, i, true);
+        loadAvatar(path, true);
       } else {
-        console.error(`Avatar failed to load after retry, slot ${i} will stay blank:`, path, err);
+        console.error('Avatar failed to load after retry, skipped from the rotation:', path, err);
       }
     }
   );
 }
 
-AVATAR_IMAGES.forEach((path, i) => loadAvatar(path, i));
+AVATAR_IMAGES.forEach((path) => loadAvatar(path));
 
 // --- Mouse & Velocity Physics ---
 const mouse = new THREE.Vector2(-2, -2); // Target mouse
