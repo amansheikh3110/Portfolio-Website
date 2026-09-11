@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inject } from '@vercel/analytics';
 import {
   smokeVertexShader,
   smokeFragmentShader,
@@ -8,6 +9,12 @@ import {
   foregroundFragmentShader,
   MAX_AVATAR_TEXTURES
 } from './shaders.js';
+
+// Vercel Analytics -- a no-op everywhere except when actually served from a
+// Vercel deployment (it detects this itself), so it's safe to leave enabled
+// in local dev too. Needs the Analytics tab turned on in the Vercel project
+// dashboard after the first deploy before it starts showing data.
+inject();
 
 // --- Avatar images for the glitch cycle ------------------------------------
 // Add or remove paths here to change how many portraits the hero glitches
