@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aman Sheikh — Software Engineer (AI &amp; Full-Stack)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Syne:wght@700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <!-- Magnetic cursor (desktop / fine-pointer only, see site.js) -->
+  <div id="custom-cursor" aria-hidden="true">
+    <div id="cursor-dot"></div>
+    <span id="cursor-text"></span>
+  </div>
+
+  <!-- Sparse floating embers, drifting over the whole page (site.js) -->
+  <canvas id="emberCanvas" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <div id="loading">Loading assets...</div>
+    <canvas id="webgl-canvas"></canvas>
+    <div class="scrim" aria-hidden="true"></div>
+
+    <header class="site-header" id="site-header">
+      <a href="#home" class="brand">
+        <span class="brand-mark">AS</span>
+        <span class="brand-sub">Aman&nbsp;Sheikh</span>
+      </a>
+
+      <div class="nav-hud" aria-hidden="true">
+        <span class="hud-dot"></span>
+        <span>AI &times; FULL-STACK</span>
+        <span class="hud-sep">/</span>
+        <span>NAGPUR, IN</span>
+        <span class="hud-sep">/</span>
+        <span class="hud-active" id="nav-section-indicator">HERO</span>
+      </div>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#about" data-nav="about"><span class="nav-index">01</span>About</a>
+        <a href="#skills" data-nav="skills"><span class="nav-index">02</span>Skills</a>
+        <a href="#experience" data-nav="experience"><span class="nav-index">03</span>Experience</a>
+        <a href="#projects" data-nav="projects"><span class="nav-index">04</span>Projects</a>
+        <a href="#contact" data-nav="contact"><span class="nav-index">05</span>Contact</a>
+      </nav>
+
+      <a href="#contact" class="cta-pill">INITIALIZE // TALK</a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false"
+        aria-controls="mobile-nav">
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+        <span class="nav-toggle-bar"></span>
+      </button>
+    </header>
+
+    <div class="mobile-nav-scrim" id="mobile-nav-scrim"></div>
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
+      <a href="#about" data-nav="about"><span class="nav-index">01</span>About</a>
+      <a href="#skills" data-nav="skills"><span class="nav-index">02</span>Skills</a>
+      <a href="#experience" data-nav="experience"><span class="nav-index">03</span>Experience</a>
+      <a href="#projects" data-nav="projects"><span class="nav-index">04</span>Projects</a>
+      <a href="#contact" data-nav="contact"><span class="nav-index">05</span>Contact</a>
+      <a href="#contact" class="mobile-nav-cta">INITIALIZE // TALK</a>
+      <div class="mobile-nav-social">
+        <a href="https://linkedin.com/in/aman-sheikh-967422329" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a href="https://github.com/amansheikh3110" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </nav>
+
+    <main class="hero" id="home">
+      <p class="hero-kicker">— Bridging AI &amp; Scalable Engineering</p>
+      <h1 class="hero-title"><span class="accent">Aman Sheikh</span></h1>
+      <p class="hero-role">Software Engineer — AI &amp; Full-Stack</p>
+      <p class="hero-desc">
+        I'm a versatile Software Engineer and Computer Science student specializing in AI/ML,
+        Generative AI, and full-stack web development — building everything from pixel-perfect,
+        responsive frontends to scalable backends and autonomous Agentic AI pipelines that solve
+        real-world problems.
+      </p>
+      <div class="hero-actions">
+        <a href="#projects" class="btn btn-primary">
+          View My Work <span class="btn-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a href="#contact" class="btn btn-ghost">Get In Touch</a>
+      </div>
+      <div class="hero-status">
+        <span class="status-dot"></span>
+        <span>Available for Software Engineering &amp; AI/ML roles</span>
+      </div>
+    </main>
+
+    <div class="scroll-hint" aria-hidden="true">
+      <span class="scroll-line"></span>
+      Scroll Down
+    </div>
+
+    <aside class="side-tagline" aria-hidden="true">Analytical.<br />Versatile.</aside>
+
+    <ul class="social-rail" aria-label="Social links">
+      <li>
+        <a href="https://linkedin.com/in/aman-sheikh-967422329" aria-label="LinkedIn" target="_blank" rel="noreferrer"
+          data-cursor="LINKEDIN">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.5 8h4V23h-4V8zm7.5 0h3.8v2.05h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V23h-4v-6.9c0-1.65-.03-3.77-2.3-3.77-2.3 0-2.66 1.8-2.66 3.65V23h-4V8z" />
+          </svg>
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/amansheikh3110" aria-label="GitHub" target="_blank" rel="noreferrer"
+          data-cursor="GITHUB">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 .5C5.73.5.5 5.73.5 12c0 5.1 3.29 9.4 7.86 10.94.57.1.78-.25.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.19 1.78 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.64 1.59.24 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.08.78 2.18v3.23c0 .3.2.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5z" />
+          </svg>
+        </a>
+      </li>
+    </ul>
+
+    <ul class="word-stack" aria-hidden="true">
+      <li>Design</li>
+      <li>Build</li>
+      <li>Automate</li>
+      <li>Scale</li>
+    </ul>
+  </div>
+
+  <main class="site-content">
+    <!-- ABOUT -->
+    <section id="about" class="section">
+      <div class="section-inner">
+        <!-- Section Header -->
+        <div class="section-head reveal">
+          <span class="section-kicker">— 01 // About</span>
+          <h2 class="section-title">I ARCHITECT PLATFORMS THAT REASON,<br /><span class="accent">COMPUTE, AND RENDER
+              WITH <span class="nobreak-phrase">CINEMATIC PRECISION.</span></span></h2>
+        </div>
+
+        <div class="about-grid">
+
+          <!-- LEFT COLUMN: Bio, Quote, and Stats -->
+          <div class="about-copy reveal">
+            <p class="about-lead">
+              I am a software engineer operating at the convergence of <strong>Agentic AI</strong>, <strong>distributed
+                backend architecture</strong>, and <strong>high-fidelity user interfaces</strong>.
+              <br><br>
+              My engineering foundation is grounded in <b>extreme, end-to-end ownership</b>. Rather than siloing into a
+              single domain, I treat the entire stack as a fluid computational medium. Whether architecting autonomous
+              LLM reasoning graphs, restructuring PostgreSQL schemas to slash latency, or crafting pixel-perfect Next.js
+              frontends—my objective is relentless: building intelligent platforms that render the impossible routine.
+            </p>
+
+            <blockquote class="about-quote">
+              "Logic is the crystallization of thought; full-stack architecture is the containment of entropy."
+            </blockquote>
+
+            <div class="stat-grid">
+              <div class="stat-box">
+                <span class="stat-value" data-count-to="500" data-count-suffix="+">0+</span>
+                <span class="stat-label">Daily Artifacts Automated</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value accent" data-count-to="40" data-count-suffix="%">0%</span>
+                <span class="stat-label">RAG Latency Drop</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" data-count-to="35" data-count-suffix="%">0%</span>
+                <span class="stat-label">Optimized Query Speed</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value accent" data-count-to="9.3" data-count-suffix="">0</span>
+                <span class="stat-label">CGPA, B.Tech CSE</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: Skills and Focus Areas inside the dark panel -->
+          <div class="focus-cards reveal">
+            <div class="focus-card">
+              <div class="focus-card-top"><span class="focus-index">01 // AGENTIC COGNITION</span><span
+                  class="focus-dot"></span></div>
+              <h3>Agentic AI &amp; LLMs</h3>
+              <p>Building deterministic RAG systems and autonomous data extraction pipelines using LangChain and
+                Python.</p>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-top"><span class="focus-index">02 // DISTRIBUTED BACKEND</span><span
+                  class="focus-dot"></span></div>
+              <h3>Backend Architecture</h3>
+              <p>Architecting normalized PostgreSQL schemas and highly secure RESTful APIs via Node.js and Django.</p>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-top"><span class="focus-index">03 // HIGH-FIDELITY FRONTEND</span><span
+                  class="focus-dot"></span></div>
+              <h3>UI/UX &amp; Frontend</h3>
+              <p>Translating complex data models into cinematic, intuitive web applications using Next.js and Tailwind
+                CSS.</p>
+            </div>
+            <div class="focus-meta">
+              <div>
+                <span class="meta-label">Focus Areas</span>
+                <span class="meta-value">AI, Deep Learning, Fintech, Cloud-native Architecture</span>
+              </div>
+              <div>
+                <span class="meta-label">Career Goal</span>
+                <span class="meta-value">AI / Full-Stack Technical Lead — Intelligent, Data-Driven Platforms</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+
+    <!-- <section id="about" class="section">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <span class="section-kicker">— 01 // About</span>
+          <h2 class="section-title">Full-stack engineer,<br /><span class="accent">AI-native by default.</span></h2>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-copy reveal">
+            <p class="about-lead">
+              I'm currently pursuing a B.Tech in Computer Science and Engineering at Shri Ramdeobaba College of
+              Engineering (Batch of 2027). Over the past year, I've interned at high-paced startups, taking extreme
+              ownership of data systems, automated AI workflows, and premium front-end dashboards.
+            </p>
+            <blockquote class="about-quote">
+              "I don't just specialize in one layer of the stack. I can fluidly move between writing
+              complex SQL schemas and Agentic AI workflows in the backend, to crafting pixel-perfect,
+              premium UI/UX experiences in the frontend."
+            </blockquote>
+            <div class="stat-grid">
+              <div class="stat-box">
+                <span class="stat-value" data-count-to="500" data-count-suffix="+">0+</span>
+                <span class="stat-label">Compliance artifacts automated</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value accent" data-count-to="40" data-count-suffix="%">0%</span>
+                <span class="stat-label">Faster RAG turnaround time</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value" data-count-to="35" data-count-suffix="%">0%</span>
+                <span class="stat-label">Reduction in query latency</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-value accent" data-count-to="9.3" data-count-suffix="">0</span>
+                <span class="stat-label">CGPA, B.Tech CSE</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="focus-cards reveal">
+            <div class="focus-card">
+              <div class="focus-card-top"><span class="focus-index">01 // AGENTIC</span><span class="focus-dot"></span>
+              </div>
+              <h3>Agentic AI &amp; LLMs</h3>
+              <p>Building RAG systems and autonomous data extraction pipelines using LangChain and Python.</p>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-top"><span class="focus-index">02 // BACKEND</span><span class="focus-dot"></span>
+              </div>
+              <h3>Backend Architecture</h3>
+              <p>Designing normalized PostgreSQL schemas and secure RESTful APIs using Node.js and Django.</p>
+            </div>
+            <div class="focus-card">
+              <div class="focus-card-top"><span class="focus-index">03 // FRONTEND</span><span class="focus-dot"></span>
+              </div>
+              <h3>UI/UX &amp; Frontend</h3>
+              <p>Translating wireframes into stunning, intuitive web applications using Next.js and Tailwind CSS.</p>
+            </div>
+            <div class="focus-meta">
+              <div>
+                <span class="meta-label">Focus areas</span>
+                <span class="meta-value">AI, Deep Learning, Fintech, Cloud-native architecture</span>
+              </div>
+              <div>
+                <span class="meta-label">Career goal</span>
+                <span class="meta-value">AI / Full-Stack Technical Lead — intelligent, data-driven platforms</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section> -->
+
+    <!-- SKILLS -->
+    <section id="skills" class="section section-alt">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <span class="section-kicker">— 02 // Skills</span>
+          <h2 class="section-title">Engineering surface area.</h2>
+          <p class="section-sub">Seven domains, one workflow: ingest the problem, verify it against reality, automate
+            what repeats, ship what's left.</p>
+        </div>
+
+        <div class="pipeline-trace reveal">
+          <span class="pipeline-node">INGEST</span>
+          <span class="pipeline-arrow">&rarr;</span>
+          <span class="pipeline-node">VERIFY</span>
+          <span class="pipeline-arrow">&rarr;</span>
+          <span class="pipeline-node">AUTOMATE</span>
+          <span class="pipeline-arrow">&rarr;</span>
+          <span class="pipeline-node pipeline-node-active">SHIP</span>
+        </div>
+
+        <div class="skills-grid reveal">
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">01</span><span
+                class="skill-group-label">Programming</span></div>
+            <div class="tag-row">
+              <span class="tag">Python</span><span class="tag">Java</span><span class="tag">TypeScript</span><span
+                class="tag">JavaScript</span><span class="tag">C++</span><span class="tag">C#</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">02</span><span class="skill-group-label">AI /
+                ML</span></div>
+            <div class="tag-row">
+              <span class="tag">PyTorch</span><span class="tag">Generative AI</span><span class="tag">LLMs</span><span
+                class="tag">LangChain</span><span class="tag">Agentic AI</span><span class="tag">Prompt
+                Engineering</span><span class="tag">NLP</span><span class="tag">OpenCV</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">03</span><span
+                class="skill-group-label">Frontend</span></div>
+            <div class="tag-row">
+              <span class="tag">React.js</span><span class="tag">Next.js</span><span class="tag">HTML5/CSS3</span><span
+                class="tag">Tailwind CSS</span><span class="tag">Material UI</span><span class="tag">Redux</span><span
+                class="tag">Figma</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">04</span><span
+                class="skill-group-label">Backend</span></div>
+            <div class="tag-row">
+              <span class="tag">Node.js</span><span class="tag">Express.js</span><span class="tag">Django</span><span
+                class="tag">DRF</span><span class="tag">REST APIs</span><span class="tag">Microservices</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">05</span><span class="skill-group-label">Cloud /
+                DevOps</span></div>
+            <div class="tag-row">
+              <span class="tag">AWS</span><span class="tag">Docker</span><span class="tag">Kubernetes</span><span
+                class="tag">CI/CD</span><span class="tag">Git</span><span class="tag">Linux</span><span
+                class="tag">MLOps</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">06</span><span
+                class="skill-group-label">Databases</span></div>
+            <div class="tag-row">
+              <span class="tag">PostgreSQL</span><span class="tag">MySQL</span><span class="tag">Redis</span>
+            </div>
+          </div>
+          <div class="skill-group">
+            <div class="skill-group-head"><span class="skill-index">07</span><span class="skill-group-label">Android
+                Development</span></div>
+            <div class="tag-row">
+              <span class="tag">Android Studio</span><span class="tag">Kotlin</span><span class="tag">Flutter</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TECH MARQUEE -->
+    <section class="marquee-section" aria-hidden="true">
+      <div class="marquee-track">
+        <span>PYTHON</span><span class="marquee-sep">/</span>
+        <span>PYTORCH</span><span class="marquee-sep">/</span>
+        <span>LANGCHAIN</span><span class="marquee-sep">/</span>
+        <span>REACT.JS</span><span class="marquee-sep">/</span>
+        <span>NEXT.JS</span><span class="marquee-sep">/</span>
+        <span>NODE.JS</span><span class="marquee-sep">/</span>
+        <span>JAVASCRIPT</span><span class="marquee-sep">/</span>
+        <span>TYPESCRIPT</span><span class="marquee-sep">/</span>
+        <span>POSTGRESQL</span><span class="marquee-sep">/</span>
+        <span>DOCKER</span><span class="marquee-sep">/</span>
+        <span>AWS</span><span class="marquee-sep">/</span>
+        <span>FLUTTER</span><span class="marquee-sep">/</span>
+        <!-- <span>TYPESCRIPT</span><span class="marquee-sep">/</span> -->
+        <!-- <span>PYTHON</span><span class="marquee-sep">/</span> -->
+        <!-- <span>PYTORCH</span><span class="marquee-sep">/</span> -->
+        <!-- <span>LANGCHAIN</span><span class="marquee-sep">/</span> -->
+        <!-- <span>REACT.JS</span><span class="marquee-sep">/</span> -->
+        <!-- <span>NEXT.JS</span><span class="marquee-sep">/</span> -->
+        <!-- <span>NODE.JS</span><span class="marquee-sep">/</span> -->
+        <!-- <span>POSTGRESQL</span><span class="marquee-sep">/</span> -->
+        <!-- <span>DOCKER</span><span class="marquee-sep">/</span> -->
+        <!-- <span>AWS</span><span class="marquee-sep">/</span> -->
+      </div>
+    </section>
+
+    <!-- EXPERIENCE -->
+    <section id="experience" class="section">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <span class="section-kicker">— 03 // Experience</span>
+          <h2 class="section-title">Where I've shipped.</h2>
+        </div>
+
+        <div class="timeline">
+          <div class="timeline-item reveal">
+            <div class="timeline-dot"></div>
+            <div class="timeline-head">
+              <h3>Gridplex Digital Services &amp; Consulting</h3>
+              <span class="timeline-date">SEP 2025 — JAN 2026</span>
+            </div>
+            <div class="timeline-role">Software Engineering Intern (AI &amp; Full-Stack) · Nagpur, Maharashtra
+              (Hybrid/Remote)</div>
+            <div class="timeline-body">
+              <ul class="timeline-outcomes">
+                <li>Designed and deployed autonomous Agentic AI decision pipelines (Python/LangChain) to parse and
+                  verify unstructured data, successfully automating the processing of 500+ complex compliance
+                  artifacts without human intervention.</li>
+                <li>Architected a highly responsive, full-stack enterprise platform, seamlessly integrating deep
+                  machine learning models into pixel-perfect frontend dashboards built with Next.js and Tailwind CSS.
+                </li>
+                <li>Designed and normalized robust PostgreSQL database schemas from scratch, engineering complex SQL
+                  queries that optimized overall backend performance and improved data retrieval latency by 35%.</li>
+                <li>Replaced manual, error-prone verification processes with deterministic Retrieval-Augmented
+                  Generation (RAG) logic, conducting root cause analysis to reduce end-to-end turnaround time by 40%.
+                </li>
+                <li>Managed the complete product lifecycle from backend architecture to UI/UX design, establishing
+                  strict MLOps principles and 100% system observability to prevent silent production failures.</li>
+              </ul>
+              <div class="timeline-side">
+                <div class="timeline-metric">
+                  <span class="stat-value accent" data-count-to="100" data-count-suffix="%">0%</span>
+                  <span class="stat-label">Pipeline observability</span>
+                </div>
+                <span class="meta-label">Tech architecture</span>
+                <div class="tag-row">
+                  <span class="tag">Python</span><span class="tag">Next.js</span><span class="tag">Tailwind
+                    CSS</span><span class="tag">PostgreSQL</span><span class="tag">LangChain</span><span
+                    class="tag">RAG</span><span class="tag">MLOps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item reveal">
+            <div class="timeline-dot"></div>
+            <div class="timeline-head">
+              <h3>MeemSoft IT Services Provider</h3>
+              <span class="timeline-date">JAN 2024 — APR 2024</span>
+            </div>
+            <div class="timeline-role">Backend / Web Developer Intern · Nagpur, Maharashtra (Virtual)</div>
+            <div class="timeline-body">
+              <ul class="timeline-outcomes">
+                <li>Built scalable REST APIs with Node.js and PostgreSQL, reliably serving 1,000+ daily data payloads.
+                </li>
+                <li>Applied statistical profiling to identify pipeline bottlenecks, reducing retrieval latency by 35%.
+                </li>
+                <li>Implemented secure JWT authentication and JSON validation, collaborating with cross-functional
+                  teams.</li>
+                <li>Developed premium website templates and UI layouts, optimizing typography and color palettes.</li>
+              </ul>
+              <div class="timeline-side">
+                <div class="timeline-metric">
+                  <span class="stat-value accent" data-count-to="1000" data-count-suffix="+">0+</span>
+                  <span class="stat-label">Daily data payloads served</span>
+                </div>
+                <span class="meta-label">Tech architecture</span>
+                <div class="tag-row">
+                  <span class="tag">Node.js</span><span class="tag">PostgreSQL</span><span class="tag">SQL</span><span
+                    class="tag">JWT</span><span class="tag">HTML/CSS</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="section section-alt">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <span class="section-kicker">— 04 // Projects</span>
+          <h2 class="section-title">Selected work.</h2>
+        </div>
+
+        <div class="project-stack">
+          <article class="project-row reveal">
+            <div class="project-row-main">
+              <div class="project-top"><span class="project-index">01 // BACKEND</span><span
+                  class="project-state">Live</span></div>
+              <h3>CrackMart</h3>
+              <p class="project-desc">A high-throughput, modular e-commerce backend architected for strict
+                transactional integrity and scale.</p>
+              <ul class="project-features">
+                <li>Engineered via a layered controller-service-repository pattern, advanced connection pooling, and
+                  Docker containerization.</li>
+                <li>Maintains an immutable, auditable data pipeline ensuring 99.9% uptime under severe operational
+                  loads.</li>
+              </ul>
+              <div class="tag-row">
+                <span class="tag">TypeScript</span><span class="tag">Node.js</span><span class="tag">Express</span><span
+                  class="tag">PostgreSQL</span><span class="tag">Docker</span><span class="tag">Redis</span><span
+                  class="tag">React</span>
+              </div>
+              <div class="project-links">
+                <a href="https://www.crackmart.com/" target="_blank" rel="noreferrer">Live Demo &rarr;</a>
+              </div>
+            </div>
+            <div class="project-row-panel">
+              <div class="panel-head"><span>TELEMETRY // CRACKMART</span><span>SYS.01</span></div>
+              <div class="panel-stats">
+                <div class="panel-stat"><span class="panel-stat-label">Uptime</span><span class="panel-stat-value"
+                    data-count-to="99.9" data-count-suffix="%">0%</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Pattern</span><span
+                    class="panel-stat-value">Layered CSR</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Data Layer</span><span
+                    class="panel-stat-value">PostgreSQL + Redis</span></div>
+              </div>
+              <div class="panel-foot">STATE: LIVE</div>
+            </div>
+          </article>
+
+          <article class="project-row reveal">
+            <div class="project-row-main">
+              <div class="project-top"><span class="project-index">02 // AGENTIC AI</span><span
+                  class="project-state">Open Source</span></div>
+              <h3>Hermes Oracle</h3>
+              <p class="project-desc">Autonomous Retrieval-Augmented Generation (RAG) system engineered for
+                high-complexity data extraction.</p>
+              <ul class="project-features">
+                <li>Parses unstructured datasets via deterministic prompt engineering and semantic traversal
+                  workflows.</li>
+                <li>Extracted and crystallized over 10,000 insights, achieving a 98% classification accuracy against
+                  edge-case queries.</li>
+              </ul>
+              <div class="tag-row">
+                <span class="tag">Python</span><span class="tag">LangChain</span><span class="tag">NLP</span><span
+                  class="tag">RAG</span><span class="tag">Agentic AI</span>
+              </div>
+              <div class="project-links">
+                <a href="https://github.com/amansheikh3110/The-Hermes-Oracle-Agent-HOA" target="_blank"
+                  rel="noreferrer">GitHub &rarr;</a>
+              </div>
+            </div>
+            <div class="project-row-panel">
+              <div class="panel-head"><span>TELEMETRY // HERMES ORACLE</span><span>SYS.02</span></div>
+              <div class="panel-stats">
+                <div class="panel-stat"><span class="panel-stat-label">Accuracy</span><span class="panel-stat-value"
+                    data-count-to="98" data-count-suffix="%">0%</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Insights</span><span class="panel-stat-value"
+                    data-count-to="10000" data-count-suffix="+">0+</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Method</span><span
+                    class="panel-stat-value">Semantic RAG</span></div>
+              </div>
+              <div class="panel-foot">STATE: OPEN SOURCE</div>
+            </div>
+          </article>
+
+          <article class="project-row reveal">
+            <div class="project-row-main">
+              <div class="project-top"><span class="project-index">03 // COMPUTER VISION</span><span
+                  class="project-state">Research</span></div>
+              <h3>Unsupervised Anomaly Detection</h3>
+              <p class="project-desc">Deep learning computer vision pipeline engineered to isolate and localize
+                structural anomalies without labeled data.</p>
+              <ul class="project-features">
+                <li>Leverages I-JEPA and Vision Transformers, utilizing latent-space semantic distance algorithms to
+                  render precise diagnostic heatmaps.</li>
+                <li>Validated against harsh testing constraints, yielding an aggressive 94% ROC-AUC performance
+                  metric.</li>
+              </ul>
+              <div class="tag-row">
+                <span class="tag">Python</span><span class="tag">PyTorch</span><span class="tag">Computer
+                  Vision</span><span class="tag">OpenCV</span>
+              </div>
+              <div class="project-links">
+                <a href="https://github.com/amansheikh3110/Unsupervised-Anomaly-Detection" target="_blank"
+                  rel="noreferrer">GitHub &rarr;</a>
+              </div>
+            </div>
+            <div class="project-row-panel">
+              <div class="panel-head"><span>TELEMETRY // ANOMALY DETECTION</span><span>SYS.03</span></div>
+              <div class="panel-stats">
+                <div class="panel-stat"><span class="panel-stat-label">ROC-AUC</span><span class="panel-stat-value"
+                    data-count-to="94" data-count-suffix="%">0%</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Architecture</span><span
+                    class="panel-stat-value">I-JEPA + ViT</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Mode</span><span
+                    class="panel-stat-value">Unsupervised</span></div>
+              </div>
+              <div class="panel-foot">STATE: RESEARCH</div>
+            </div>
+          </article>
+
+          <article class="project-row reveal">
+            <div class="project-row-main">
+              <div class="project-top"><span class="project-index">04 // FULL-STACK</span><span
+                  class="project-state">Live</span></div>
+              <h3>NexusAI Studio</h3>
+              <p class="project-desc">High-fidelity interactive platform converging dynamic AI generation with premium
+                digital interfaces.</p>
+              <ul class="project-features">
+                <li>Architected for seamless state management, cinematic UX design, and hyper-optimized API
+                  telemetry.</li>
+              </ul>
+              <div class="tag-row">
+                <span class="tag">React.js</span><span class="tag">Node.js</span><span class="tag">Tailwind
+                  CSS</span><span class="tag">Claude API</span>
+              </div>
+              <div class="project-links">
+                <a href="https://nexus-ai-studio-two.vercel.app/" target="_blank" rel="noreferrer">Live Demo &rarr;</a>
+              </div>
+            </div>
+            <div class="project-row-panel">
+              <div class="panel-head"><span>TELEMETRY // NEXUSAI STUDIO</span><span>SYS.04</span></div>
+              <div class="panel-stats">
+                <div class="panel-stat"><span class="panel-stat-label">Stack</span><span class="panel-stat-value">React
+                    + Claude API</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Focus</span><span class="panel-stat-value">UX
+                    &amp; State</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Category</span><span
+                    class="panel-stat-value">Full-Stack AI</span></div>
+              </div>
+              <div class="panel-foot">STATE: LIVE</div>
+            </div>
+          </article>
+
+          <article class="project-row reveal">
+            <div class="project-row-main">
+              <div class="project-top"><span class="project-index">05 // ALGORITHMS</span><span
+                  class="project-state">Open Source</span></div>
+              <h3>CADSentinel</h3>
+              <p class="project-desc">High-performance algorithmic validation engine grounded in spatial indexing and
+                complex geometric workflows.</p>
+              <ul class="project-features">
+                <li>Accelerated raw computational throughput by 4x via vectorized numerical processing, operating in
+                  sub-250ms cycles.</li>
+              </ul>
+              <div class="tag-row">
+                <span class="tag">Python</span><span class="tag">C++</span><span class="tag">Data Structures</span><span
+                  class="tag">rtree</span>
+              </div>
+              <div class="project-links">
+                <a href="https://github.com/amansheikh3110/CADSentinel" target="_blank" rel="noreferrer">GitHub
+                  &rarr;</a>
+              </div>
+            </div>
+            <div class="project-row-panel">
+              <div class="panel-head"><span>TELEMETRY // CADSENTINEL</span><span>SYS.05</span></div>
+              <div class="panel-stats">
+                <div class="panel-stat"><span class="panel-stat-label">Throughput</span><span class="panel-stat-value"
+                    data-count-to="4" data-count-suffix="x">0x</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Latency</span><span
+                    class="panel-stat-value">&lt;250ms</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Method</span><span
+                    class="panel-stat-value">Spatial Indexing</span></div>
+              </div>
+              <div class="panel-foot">STATE: OPEN SOURCE</div>
+            </div>
+          </article>
+
+          <article class="project-row reveal">
+            <div class="project-row-main">
+              <div class="project-top"><span class="project-index">06 // UI/UX</span><span class="project-state">Open
+                  Source</span></div>
+              <h3>Pawzz</h3>
+              <p class="project-desc">Interactive digital prototypes prioritizing premium visual storytelling and
+                cinematic layout constraints.</p>
+              <div class="tag-row">
+                <span class="tag">Vanilla JS</span><span class="tag">HTML/CSS</span><span class="tag">UI/UX</span><span
+                  class="tag">AI Prototyping</span>
+              </div>
+              <div class="project-links">
+                <a href="https://pawzz-find-care.vercel.app/" target="_blank" rel="noreferrer">Live Demo &rarr;</a>
+              </div>
+            </div>
+            <div class="project-row-panel">
+              <div class="panel-head"><span>TELEMETRY // PAWZZ</span><span>SYS.06</span></div>
+              <div class="panel-stats">
+                <div class="panel-stat"><span class="panel-stat-label">Stack</span><span
+                    class="panel-stat-value">Vanilla JS</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Focus</span><span class="panel-stat-value">Visual
+                    Storytelling</span></div>
+                <div class="panel-stat"><span class="panel-stat-label">Type</span><span
+                    class="panel-stat-value">Interactive Prototype</span></div>
+              </div>
+              <div class="panel-foot">STATE: OPEN SOURCE</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI / RESEARCH -->
+    <section id="research" class="section">
+      <div class="section-inner">
+        <div class="section-head reveal">
+          <span class="section-kicker">— 05 // AI &amp; Research</span>
+          <h2 class="section-title">Where the models meet the product.</h2>
+        </div>
+
+        <div class="research-grid reveal">
+          <div class="research-card">
+            <span class="focus-index">RAG // AGENTIC</span>
+            <h3>Retrieval &amp; Autonomous Agents</h3>
+            <p>Deployed autonomous pipelines at Gridplex using LangChain to verify compliance artifacts without human
+              intervention. Built Hermes Oracle to retrieve and structure 10,000+ data points using NLP.</p>
+          </div>
+          <div class="research-card">
+            <span class="focus-index">CV // DEEP LEARNING</span>
+            <h3>Computer Vision</h3>
+            <p>Developed latent-space semantic distance algorithms and used I-JEPA / Vision Transformers in PyTorch for
+              unsupervised anomaly detection.</p>
+          </div>
+          <div class="research-card">
+            <span class="focus-index">LLM // PROMPTING</span>
+            <h3>Prompt Engineering</h3>
+            <p>Extensive experience managing prompt libraries and building dynamic LLM workflows with Anthropic's Claude
+              API.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDUCATION -->
+    <section id="education" class="section section-alt">
+      <div class="section-inner section-inner-narrow">
+        <div class="section-head reveal">
+          <span class="section-kicker">— 06 // Education</span>
+          <h2 class="section-title">Academic foundation.</h2>
+        </div>
+
+        <div class="education-card reveal">
+          <div class="education-top">
+            <h3>Shri Ramdeobaba College of Engineering, Nagpur</h3>
+            <span class="tag tag-accent">CGPA 9.3</span>
+          </div>
+          <p>Bachelor of Technology in Computer Science and Engineering</p>
+          <span class="meta-value">Aug 2024 — Jun 2027 (Batch of 2027)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="section section-contact">
+      <div class="section-inner section-inner-narrow">
+        <span class="section-kicker center reveal">— 07 // Contact</span>
+        <h2 class="contact-title reveal">Let's build something <span class="accent">Impossible.</span></h2>
+        <p class="contact-desc reveal">
+          Open to Software Engineering, AI/ML, and Full-Stack roles. If you're working on something
+          ambitious, I'd like to hear about it.
+        </p>
+        <div class="contact-actions reveal">
+          <a href="https://mail.google.com/mail/?view=cm&fs=1&to=amansheikh3110@gmail.com" target="_blank"
+            rel="noreferrer" class="btn btn-primary">Email Me <span class="btn-arrow"
+              aria-hidden="true">&rarr;</span></a>
+          <a href="https://linkedin.com/in/aman-sheikh-967422329" target="_blank" rel="noreferrer"
+            class="btn btn-ghost">LinkedIn</a>
+          <a href="https://github.com/amansheikh3110" target="_blank" rel="noreferrer" class="btn btn-ghost">GitHub</a>
+        </div>
+        <div class="contact-meta reveal">
+          <span>amansheikh3110@gmail.com</span>
+          <span>+91 95952 84615</span>
+          <span>Nagpur, Maharashtra</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-signature">
+          <span class="footer-dot"></span>
+          <span>DESIGNED / ENGINEERED / DEPLOYED BY AMAN SHEIKH</span>
+        </div>
+        <div class="footer-actions">
+          <a href="#home">&uarr; RETURN TO APEX</a>
+          <span>&copy; 2026</span>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+  <script src="./site.js" defer></script>
+</body>
+
+</html>

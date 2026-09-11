@@ -1,0 +1,291 @@
+import * as THREE from 'three';
+import {
+  smokeVertexShader,
+  smokeFragmentShader,
+  sparklesVertexShader,
+  sparklesFragmentShader,
+  foregroundVertexShader,
+  foregroundFragmentShader,
+  MAX_AVATAR_TEXTURES
+} from './shaders.js';
+
+// --- Avatar images for the glitch cycle ------------------------------------
+// Add or remove paths here to change how many portraits the hero glitches
+// through. They cycle in this order (0 -> 1 -> 2 -> ... -> back to 0), one
+// swap per cycle -- see updateGlitchTiming() below for cycle/burst length.
+// Minimum 2. Maximum MAX_AVATAR_TEXTURES (shaders.js) -- to raise that cap,
+// add one more branch to sampleAvatar() in shaders.js's foregroundFragmentShader
+// AND bump the MAX_AVATAR_TEXTURES constant there.
+// All images should share the same crop/framing/lighting as the existing
+// two, or the glitch cut will visibly "jump" between mismatched portraits.
+const AVATAR_IMAGES = [
+  './without_helmet_portrait_bg_removed.png',
+  './manga.png',
+  './black-white-bg-removed.png',
+  './spiderverse-bg-remove.png',
+  './with_helmet_portrait_bg_remove.png',
+  './black_mask_portrait_bg_remove.png',
+  // './your_fourth_avatar.png',
+];
+
+// --- Glitch timing -----------------------------------------------------
+// GLITCH_CYCLE_SECONDS: time from the start of one glitch to the start of
+//   the next -- i.e. how often a swap happens.
+// GLITCH_BURST_SECONDS: how long the glitch itself lasts each time it fires.
+//   The "clean hold" in between is just cycle minus burst, so changing burst
+//   length does NOT change how often glitches happen, only how long each one
+//   takes to play out. Keep burst well under cycle (it's a brief event, not
+//   half the loop).
+const GLITCH_CYCLE_SECONDS = 6.0;
+const GLITCH_BURST_SECONDS = 0.35;
+
+// A valid 1x1 transparent texture to pre-fill unused/not-yet-loaded sampler
+// array slots with -- WebGL errors if a sampler uniform is bound to nothing.
+function placeholderTexture() {
+  const tex = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// --- Scene Setup ---
+const canvas = document.getElementById('webgl-canvas');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  // The background plane paints every pixel opaque every frame, so the
+  // canvas never needs to alpha-composite against the page -- alpha:false
+  // lets the browser use a cheaper opaque backbuffer.
+  alpha: false,
+  antialias: false,
+  powerPreference: 'high-performance'
+});
+// DPR 2.0 means 4x the fragment-shader work of DPR 1.0 on two full-screen
+// noise passes; 1.5 is still crisp and cuts that cost close to in half on
+// high-DPI displays, which is where the reported stutter is most likely.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+const scene = new THREE.Scene();
+
+// Orthographic camera pulled back on +Z so near/far comfortably contain
+// every layer (background, sparkles, foreground) without frustum-clipping
+// them -- the previous near:0/far:1 setup silently clipped most sparkles.
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+camera.position.z = 5;
+
+// --- Uniforms ---
+const uniforms = {
+  uTime: { value: 0 },
+  uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+  // Per-avatar pixel resolution, so each image gets correctly cover-fit
+  // regardless of its own aspect ratio -- they no longer have to match the
+  // first-loaded avatar's dimensions.
+  uImageResolutions: { value: Array.from({ length: MAX_AVATAR_TEXTURES }, () => new THREE.Vector2(1, 1)) },
+  uMouse: { value: new THREE.Vector2(-2, -2) }, // start offscreen
+  uVelocity: { value: 0 },
+  uHasImages: { value: 0 },
+  // Shifts the subject right-of-center so a left-aligned text block has room
+  // to breathe; tuned for the current hero layout, not a universal default.
+  uSubjectOffset: { value: new THREE.Vector2(0.17, -0.04) },
+  uSubjectScale: { value: 1.12 },
+  // Fixed-size sampler array (WebGL1 requirement) pre-filled with a 1x1
+  // transparent placeholder so it's always valid to bind, even before the
+  // real avatar images finish loading; real textures overwrite slots
+  // in-place as they arrive, see loadAvatars() below.
+  uTextures: { value: new Array(MAX_AVATAR_TEXTURES).fill(placeholderTexture()) },
+  // If this is 1, mod-by-1 always resolves to index 0 -- safely just never
+  // swaps, rather than cycling into an unloaded/placeholder slot.
+  uTextureCount: { value: AVATAR_IMAGES.length },
+  uCycleLength: { value: GLITCH_CYCLE_SECONDS },
+  uBurstLength: { value: GLITCH_BURST_SECONDS },
+  // 1 in the hero, fades to 0 as you scroll past it -- see updateHeroFade().
+  uHeroFade: { value: 1 },
+  // Set once (to the clock's elapsed time) the moment loading finishes and
+  // the foreground layer starts actually drawing -- lets the shader play an
+  // intro glitch relative to "when the avatar first appears" rather than raw
+  // uTime, since asset loading can easily outlast a glitch burst on its own.
+  uRevealTime: { value: -1 }
+};
+
+// --- Layers ---
+
+// 1. Background smoke layer
+const smokeGeometry = new THREE.PlaneGeometry(2, 2);
+const smokeMaterial = new THREE.ShaderMaterial({
+  vertexShader: smokeVertexShader,
+  fragmentShader: smokeFragmentShader,
+  uniforms,
+  depthWrite: false,
+  depthTest: false,
+  // Noise math doesn't need highp; mediump is noticeably cheaper on
+  // integrated/mobile GPUs and the visual difference is imperceptible here.
+  precision: 'mediump'
+});
+const smokePlane = new THREE.Mesh(smokeGeometry, smokeMaterial);
+smokePlane.position.z = -5;
+smokePlane.renderOrder = 0;
+scene.add(smokePlane);
+
+// 2. Sparkles layer (rising embers)
+const particleCount = 900;
+const sparklesGeometry = new THREE.BufferGeometry();
+const positions = new Float32Array(particleCount * 3);
+const sizes = new Float32Array(particleCount);
+const velocities = new Float32Array(particleCount * 3);
+
+for (let i = 0; i < particleCount; i++) {
+  positions[i * 3] = (Math.random() - 0.5) * 12;
+  positions[i * 3 + 1] = (Math.random() - 0.5) * 8;
+  positions[i * 3 + 2] = Math.random() * 6 - 4; // stays safely between camera and background
+
+  sizes[i] = Math.random() * 1.1 + 0.3;
+
+  velocities[i * 3] = (Math.random() - 0.5) * 1.5;
+  velocities[i * 3 + 1] = Math.random() * 1.5 + 0.6; // gentle upward drift
+  velocities[i * 3 + 2] = 0;
+}
+
+sparklesGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+sparklesGeometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+sparklesGeometry.setAttribute('aVelocity', new THREE.BufferAttribute(velocities, 3));
+
+const sparklesMaterial = new THREE.ShaderMaterial({
+  vertexShader: sparklesVertexShader,
+  fragmentShader: sparklesFragmentShader,
+  uniforms,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  depthTest: false
+});
+const sparkles = new THREE.Points(sparklesGeometry, sparklesMaterial);
+sparkles.renderOrder = 1;
+scene.add(sparkles);
+
+// 3. Foreground image layer
+const foregroundGeometry = new THREE.PlaneGeometry(2, 2);
+const foregroundMaterial = new THREE.ShaderMaterial({
+  vertexShader: foregroundVertexShader,
+  fragmentShader: foregroundFragmentShader,
+  uniforms,
+  transparent: true,
+  depthWrite: false,
+  depthTest: false
+});
+const foregroundPlane = new THREE.Mesh(foregroundGeometry, foregroundMaterial);
+foregroundPlane.position.z = 2;
+foregroundPlane.renderOrder = 2;
+scene.add(foregroundPlane);
+
+// --- Asset Loading ---
+const loadingManager = new THREE.LoadingManager();
+const textureLoader = new THREE.TextureLoader(loadingManager);
+
+loadingManager.onLoad = () => {
+  uniforms.uHasImages.value = 1;
+  // clock is declared further down but this callback only ever runs
+  // asynchronously (after all textures finish loading), by which point the
+  // synchronous setup below -- including the clock -- has already run.
+  uniforms.uRevealTime.value = clock.getElapsedTime();
+
+  const loadingEl = document.getElementById('loading');
+  loadingEl.style.opacity = '0';
+  setTimeout(() => loadingEl.remove(), 500);
+
+  canvas.classList.add('is-ready');
+};
+
+AVATAR_IMAGES.forEach((path, i) => {
+  textureLoader.load(path, (tex) => {
+    uniforms.uImageResolutions.value[i].set(tex.image.width, tex.image.height);
+    // Slots are pre-filled with the shared placeholder; overwrite just this
+    // one in place so partially-loaded state never binds an invalid sampler.
+    uniforms.uTextures.value[i] = tex;
+  });
+});
+
+// --- Mouse & Velocity Physics ---
+const mouse = new THREE.Vector2(-2, -2); // Target mouse
+const currentMouse = new THREE.Vector2(-2, -2); // Lerped mouse
+let lastMousePos = new THREE.Vector2(-2, -2);
+
+window.addEventListener('mousemove', (e) => {
+  // NDC coordinates (-1 to 1)
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+window.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 0) {
+    mouse.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+  }
+});
+
+// --- Subject framing ---
+// Nudged slightly right of center on desktop (was dead-center; a small
+// offset reads more intentional against the centered nav/hero copy above).
+function updateSubjectFraming() {
+  const aspect = window.innerWidth / window.innerHeight;
+  if (aspect < 0.9) {
+    uniforms.uSubjectOffset.value.set(0.0, -0.1);
+    uniforms.uSubjectScale.value = 0.82;
+  } else {
+    uniforms.uSubjectOffset.value.set(0.08, -0.04);
+    uniforms.uSubjectScale.value = 1.0;
+  }
+}
+updateSubjectFraming();
+
+// --- Resize Handler ---
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h);
+  uniforms.uResolution.value.set(w, h);
+  updateSubjectFraming();
+});
+
+// --- Hero fade on scroll ---
+// The canvas is now pinned full-viewport (position:fixed in CSS) so the
+// background smoke shows through every section, but the portrait itself
+// should still only live in the hero -- fade it out over the hero's own
+// height so it's gone with a little room to spare before content starts.
+function updateHeroFade() {
+  const fadeDistance = window.innerHeight * 0.85;
+  uniforms.uHeroFade.value = THREE.MathUtils.clamp(1 - window.scrollY / fadeDistance, 0, 1);
+  
+  // Delay the background fade-in until the user has scrolled past 100px.
+  // This guarantees absolutely no box at the starting screen.
+  const startFade = 100;
+  const fadeRange = window.innerHeight * 0.35;
+  const bgOpacity = THREE.MathUtils.clamp((window.scrollY - startFade) / fadeRange, 0, 1);
+  document.documentElement.style.setProperty('--hero-bg-opacity', bgOpacity);
+}
+window.addEventListener('scroll', updateHeroFade, { passive: true });
+updateHeroFade();
+
+// --- Render Loop ---
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const time = clock.getElapsedTime();
+  uniforms.uTime.value = time;
+
+  // Lerp mouse for smooth, lag-free dampening
+  currentMouse.lerp(mouse, 0.1);
+  uniforms.uMouse.value.copy(currentMouse);
+
+  // Velocity: fast moves widen the reveal radius briefly, then it decays.
+  // Tuned much lower than before so normal cursor motion doesn't max it out.
+  const dist = currentMouse.distanceTo(lastMousePos);
+  const targetVelocity = Math.min(dist * 20.0, 1.0);
+  uniforms.uVelocity.value = THREE.MathUtils.lerp(uniforms.uVelocity.value, targetVelocity, 0.08);
+
+  lastMousePos.copy(currentMouse);
+
+  renderer.render(scene, camera);
+}
+
+animate();
