@@ -19,12 +19,12 @@ import {
 // All images should share the same crop/framing/lighting as the existing
 // two, or the glitch cut will visibly "jump" between mismatched portraits.
 const AVATAR_IMAGES = [
-  './without_helmet_portrait_bg_removed.png',
-  './manga.png',
-  './black-white-bg-removed.png',
-  './spiderverse-bg-remove.png',
-  './with_helmet_portrait_bg_remove.png',
-  './black_mask_portrait_bg_remove.png',
+  './without-helmet-portrait.png',
+  './manga-style.png',
+  './black-white.png',
+  './spider-verse-style.png',
+  './with-helmet-portrait.png',
+  './black-mask-portrait.png',
   // './your_fourth_avatar.png',
 ];
 
@@ -253,7 +253,7 @@ window.addEventListener('resize', () => {
 function updateHeroFade() {
   const fadeDistance = window.innerHeight * 0.85;
   uniforms.uHeroFade.value = THREE.MathUtils.clamp(1 - window.scrollY / fadeDistance, 0, 1);
-  
+
   // Delay the background fade-in until the user has scrolled past 100px.
   // This guarantees absolutely no box at the starting screen.
   const startFade = 100;
