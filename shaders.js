@@ -257,8 +257,19 @@ void main() {
     // GLITCH_BURST_SECONDS), not here -- these are just the uniforms it feeds.
     float cycleLen = uCycleLength;
     float burstLen = uBurstLength;
-    float cycleIndex = floor(uTime / cycleLen);
-    float localT = mod(uTime, cycleLen);
+    // uTime grows for as long as the tab stays open and never resets. Many
+    // mobile GPUs silently fall back to mediump float precision in the
+    // fragment shader even when highp is nominally requested/supported, and
+    // mediump doesn't have enough precision to keep floor()/mod() accurate
+    // once the value driving them gets large -- after a while cycleIndex
+    // stops advancing correctly (or gets stuck), which is exactly "plays
+    // fine for a bit, then the switching stops and it goes blank forever."
+    // Wrapping to a bounded, precision-safe range before using it here fixes
+    // that regardless of how long the page has been open; the wrap period is
+    // 64 full avatar cycles, long enough that nobody will ever notice it.
+    float safeTime = mod(uTime, cycleLen * 64.0);
+    float cycleIndex = floor(safeTime / cycleLen);
+    float localT = mod(safeTime, cycleLen);
     float burstStart = cycleLen - burstLen;
     float endOfCycleBurst = step(burstStart, localT);
     float endOfCycleProgress = clamp((localT - burstStart) / burstLen, 0.0, 1.0);
@@ -278,7 +289,7 @@ void main() {
 
     // Quantized "frame" so the glitch stutters in discrete jumps rather than
     // smoothly interpolating -- that stutter is what reads as a glitch.
-    float glitchFrame = floor(uTime * 18.0);
+    float glitchFrame = floor(safeTime * 18.0);
 
     // Screen cut into thin slices along a tear axis that's randomized per
     // burst -- horizontal, vertical, diagonal, whatever the hash lands on --
@@ -335,7 +346,7 @@ void main() {
 
     // Misregistered RGB channels (comic-print chromatic split), amplitude
     // rising through the burst and wobbling at high frequency.
-    float chroma = inBurst * (0.006 + 0.01 * sin(uTime * 40.0 + sliceId)) * (0.35 + 0.65 * burstProgress);
+    float chroma = inBurst * (0.006 + 0.01 * sin(safeTime * 40.0 + sliceId)) * (0.35 + 0.65 * burstProgress);
 
     vec4 centerA = sampleAvatar(idxA, uvA);
     vec4 texA;
