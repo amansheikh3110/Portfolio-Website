@@ -25,14 +25,20 @@ inject();
 // AND bump the MAX_AVATAR_TEXTURES constant there.
 // All images should share the same crop/framing/lighting as the existing
 // two, or the glitch cut will visibly "jump" between mismatched portraits.
+// Absolute (leading-slash) paths, not relative -- these live in public/assets
+// so Vite copies them verbatim into the build as-is (a plain runtime string
+// like this isn't something Vite's bundler can see inside main.js to know it
+// needs copying/hashing, unlike an actual `import`). Relative paths would
+// also technically work for a site hosted at domain root, but absolute is
+// correct regardless of what path the page is ever served from.
 const AVATAR_IMAGES = [
-  './assets/without-helmet-portrait.png',
-  './assets/manga-style.png',
-  './assets/black-white-style.png',
-  './assets/spider-verse-style.png',
-  './assets/with-helmet-portrait.png',
-  './assets/black-mask-portrait.png',
-  // './your_fourth_avatar.png',
+  '/assets/without-helmet-portrait.png',
+  '/assets/manga-style.png',
+  '/assets/black-white-style.png',
+  '/assets/spider-verse-style.png',
+  '/assets/with-helmet-portrait.png',
+  '/assets/black-mask-portrait.png',
+  // '/assets/your_fourth_avatar.png',
 ];
 
 // --- Glitch timing -----------------------------------------------------
