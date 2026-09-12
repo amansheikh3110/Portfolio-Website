@@ -170,9 +170,13 @@ void main() {
 export const MAX_AVATAR_TEXTURES = 6;
 
 export const foregroundFragmentShader = `
-uniform sampler2D uTextures[${MAX_AVATAR_TEXTURES}];
-uniform vec2 uImageResolutions[${MAX_AVATAR_TEXTURES}];
-uniform float uTextureCount;
+uniform sampler2D uCurrentAvatar;
+uniform sampler2D uNextAvatar;
+uniform vec2 uCurrentResolution;
+uniform vec2 uNextResolution;
+uniform float uTransitionProgress;
+uniform float uSelfTransition;
+
 uniform vec2 uMouse;
 uniform vec2 uResolution;
 uniform float uTime;
@@ -180,48 +184,17 @@ uniform float uVelocity;
 uniform float uHasImages;
 uniform vec2 uSubjectOffset;
 uniform float uSubjectScale;
-uniform float uCycleLength;
 uniform float uBurstLength;
-// 1 in the hero, fading to 0 as the page scrolls past it -- the canvas is
-// now pinned full-viewport for the smoke background to show through every
-// section, but the portrait itself should still only live in the hero.
+// 1 in the hero, fading to 0 as the page scrolls past it
 uniform float uHeroFade;
-// Elapsed uTime at the moment all avatar textures finished loading and the
-// foreground layer first started actually drawing (set once from main.js's
-// loadingManager.onLoad) -- NOT the same as uTime=0. Asset loading can easily
-// take longer than a glitch burst, so an intro glitch keyed to raw uTime
-// could finish before the user ever sees the canvas; keying it to "time
-// since first reveal" instead guarantees it always plays on arrival. -1
-// means "not revealed yet".
+// Elapsed uTime at the moment all avatar textures finished loading
 uniform float uRevealTime;
 
 varying vec2 vUv;
 
 ${noiseGLSL}
 
-// Constant-index branch chains -- required because WebGL1/GLSL ES 1.00
-// forbids indexing an array with a non-constant expression. Add a line to
-// both (and bump MAX_AVATAR_TEXTURES above) to raise the cap.
-vec4 sampleAvatar(int idx, vec2 uv) {
-    if (idx == 0) return texture2D(uTextures[0], uv);
-    if (idx == 1) return texture2D(uTextures[1], uv);
-    if (idx == 2) return texture2D(uTextures[2], uv);
-    if (idx == 3) return texture2D(uTextures[3], uv);
-    if (idx == 4) return texture2D(uTextures[4], uv);
-    return texture2D(uTextures[5], uv);
-}
 
-// Each avatar can have its own pixel dimensions/aspect ratio -- without this,
-// every avatar after the first was cover-fit using the FIRST image's
-// resolution, stretching any avatar whose aspect ratio didn't match.
-vec2 avatarResolution(int idx) {
-    if (idx == 0) return uImageResolutions[0];
-    if (idx == 1) return uImageResolutions[1];
-    if (idx == 2) return uImageResolutions[2];
-    if (idx == 3) return uImageResolutions[3];
-    if (idx == 4) return uImageResolutions[4];
-    return uImageResolutions[5];
-}
 
 // "Cover" fit: fill the frame, cropping the image's longer axis, using the
 // image's *actual* pixel resolution (was previously hardcoded and wrong).
@@ -255,50 +228,26 @@ void main() {
     // With N avatars loaded, this walks 0 -> 1 -> 2 -> ... -> N-1 -> 0.
     // Timing itself is controlled from main.js (GLITCH_CYCLE_SECONDS /
     // GLITCH_BURST_SECONDS), not here -- these are just the uniforms it feeds.
-    float cycleLen = uCycleLength;
     float burstLen = uBurstLength;
-    // uTime grows for as long as the tab stays open and never resets. Many
-    // mobile GPUs silently fall back to mediump float precision in the
-    // fragment shader even when highp is nominally requested/supported, and
-    // mediump doesn't have enough precision to keep floor()/mod() accurate
-    // once the value driving them gets large -- after a while cycleIndex
-    // stops advancing correctly (or gets stuck), which is exactly "plays
-    // fine for a bit, then the switching stops and it goes blank forever."
-    // Wrapping to a bounded, precision-safe range before using it here fixes
-    // that regardless of how long the page has been open; the wrap period is
-    // 64 full avatar cycles, long enough that nobody will ever notice it.
-    float safeTime = mod(uTime, cycleLen * 64.0);
-    float cycleIndex = floor(safeTime / cycleLen);
-    float localT = mod(safeTime, cycleLen);
-    float burstStart = cycleLen - burstLen;
-    float endOfCycleBurst = step(burstStart, localT);
-    float endOfCycleProgress = clamp((localT - burstStart) / burstLen, 0.0, 1.0);
+    float safeTime = mod(uTime, 1000.0);
 
-    float baseTex = mod(cycleIndex, uTextureCount);
-    float targetTex = mod(cycleIndex + 1.0, uTextureCount);
-
-    // Intro glitch: the very first avatar plays the same tear/chroma burst
-    // as it first arrives, instead of just cleanly fading in silently. Keyed
-    // to time-since-reveal (see uRevealTime above), not raw uTime.
+    // Intro glitch
     float sinceReveal = uTime - uRevealTime;
     float introBurst = (uRevealTime >= 0.0 && sinceReveal < burstLen) ? 1.0 : 0.0;
     float introProgress = clamp(sinceReveal / burstLen, 0.0, 1.0);
 
+    // JS-driven transition
+    float endOfCycleBurst = uTransitionProgress > 0.0 ? 1.0 : 0.0;
+    float endOfCycleProgress = uTransitionProgress;
+
     float inBurst = max(endOfCycleBurst, introBurst);
     float burstProgress = introBurst > 0.5 ? introProgress : endOfCycleProgress;
 
-    // Quantized "frame" so the glitch stutters in discrete jumps rather than
-    // smoothly interpolating -- that stutter is what reads as a glitch.
+    // Quantized "frame" so the glitch stutters
     float glitchFrame = floor(safeTime * 18.0);
-
-    // Screen cut into thin slices along a tear axis that's randomized per
-    // burst -- horizontal, vertical, diagonal, whatever the hash lands on --
-    // with a jagged/zigzag wobble along the cut so lines aren't perfectly
-    // straight. Each slice independently decides (per glitch frame) whether
-    // to tear along that axis and which portrait it's showing -- "multiple
-    // realities" out of sync. Re-rolled every cycle so no two bursts look
-    // quite the same, while the color treatment below stays consistent.
-    float burstSeed = cycleIndex;
+    
+    // Stable seed for the current burst based on time bucket
+    float burstSeed = floor((uTime - (burstProgress * burstLen)) / 2.0);
     float tearAngle = hash11(burstSeed * 3.1 + 1.0) * 6.2831853;
     vec2 tearDir = vec2(cos(tearAngle), sin(tearAngle));
     vec2 tearPerp = vec2(-tearDir.y, tearDir.x);
@@ -321,26 +270,16 @@ void main() {
     float tearRoll = hash21(sliceSeed + 3.7);
     float tearAmount = (hash21(sliceSeed) - 0.5) * 0.14 * inBurst * step(0.5, tearRoll);
 
-    // 0 = show the current avatar (idxA), 1 = show the next one (idxB) --
-    // NOT the slot index itself, which is the bug this replaced: with only
-    // 2 avatars the index (0 or 1) happened to double as a valid blend
-    // weight, but that breaks the instant a 3rd avatar is added (index 2
-    // fed into mix() as a weight just extrapolates past texB into garbage).
+    // 0 = show the current avatar, 1 = show the next one
     float texPick = step(1.0 - burstProgress, hash21(sliceSeed + 9.1));
     float revealWeight = inBurst > 0.5 ? texPick : 0.0;
 
-    int idxA = int(baseTex + 0.5);
-    // During the intro burst there's no "previous avatar" to glitch in from
-    // -- both sides sample the first avatar itself so the tear/chroma effect
-    // reads as it materializing, not as a flash of the second avatar.
-    int idxB = introBurst > 0.5 ? idxA : int(targetTex + 0.5);
-
-    // Each avatar gets its own cover-fit using ITS OWN resolution -- this is
-    // the fix for avatars with a different aspect ratio than the first one
-    // loaded getting stretched (they used to all share a single resolution
-    // uniform taken from whichever avatar happened to be at index 0).
-    vec2 uvImgA = getCoverUv(framedUv, uResolution, avatarResolution(idxA));
-    vec2 uvImgB = getCoverUv(framedUv, uResolution, avatarResolution(idxB));
+    vec2 uvImgA = getCoverUv(framedUv, uResolution, uCurrentResolution);
+    vec2 uvImgB = getCoverUv(framedUv, uResolution, uNextResolution);
+    if (introBurst > 0.5 || uSelfTransition > 0.5) {
+        uvImgB = getCoverUv(framedUv, uResolution, uCurrentResolution);
+    }
+    
     vec2 uvA = uvImgA + tearDir * tearAmount;
     vec2 uvB = uvImgB + tearDir * tearAmount;
 
@@ -348,19 +287,27 @@ void main() {
     // rising through the burst and wobbling at high frequency.
     float chroma = inBurst * (0.006 + 0.01 * sin(safeTime * 40.0 + sliceId)) * (0.35 + 0.65 * burstProgress);
 
-    vec4 centerA = sampleAvatar(idxA, uvA);
+    vec4 centerA = texture2D(uCurrentAvatar, uvA);
     vec4 texA;
-    texA.r = sampleAvatar(idxA, uvA + vec2(chroma, 0.0)).r;
+    texA.r = texture2D(uCurrentAvatar, uvA + vec2(chroma, 0.0)).r;
     texA.g = centerA.g;
-    texA.b = sampleAvatar(idxA, uvA - vec2(chroma, 0.0)).b;
+    texA.b = texture2D(uCurrentAvatar, uvA - vec2(chroma, 0.0)).b;
     texA.a = centerA.a;
 
-    vec4 centerB = sampleAvatar(idxB, uvB);
-    vec4 texB;
-    texB.r = sampleAvatar(idxB, uvB + vec2(chroma, 0.0)).r;
-    texB.g = centerB.g;
-    texB.b = sampleAvatar(idxB, uvB - vec2(chroma, 0.0)).b;
-    texB.a = centerB.a;
+    vec4 centerB, texB;
+    if (introBurst > 0.5 || uSelfTransition > 0.5) {
+        centerB = texture2D(uCurrentAvatar, uvB);
+        texB.r = texture2D(uCurrentAvatar, uvB + vec2(chroma, 0.0)).r;
+        texB.g = centerB.g;
+        texB.b = texture2D(uCurrentAvatar, uvB - vec2(chroma, 0.0)).b;
+        texB.a = centerB.a;
+    } else {
+        centerB = texture2D(uNextAvatar, uvB);
+        texB.r = texture2D(uNextAvatar, uvB + vec2(chroma, 0.0)).r;
+        texB.g = centerB.g;
+        texB.b = texture2D(uNextAvatar, uvB - vec2(chroma, 0.0)).b;
+        texB.a = centerB.a;
+    }
 
     vec4 finalColor = mix(texA, texB, revealWeight);
 

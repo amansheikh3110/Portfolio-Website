@@ -6,8 +6,7 @@ import {
   sparklesVertexShader,
   sparklesFragmentShader,
   foregroundVertexShader,
-  foregroundFragmentShader,
-  MAX_AVATAR_TEXTURES
+  foregroundFragmentShader
 } from './shaders.js';
 
 // Vercel Analytics -- a no-op everywhere except when actually served from a
@@ -86,38 +85,30 @@ const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
 camera.position.z = 5;
 
 // --- Uniforms ---
+// --- Uniforms ---
 const uniforms = {
   uTime: { value: 0 },
   uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
-  // Per-avatar pixel resolution, so each image gets correctly cover-fit
-  // regardless of its own aspect ratio -- they no longer have to match the
-  // first-loaded avatar's dimensions.
-  uImageResolutions: { value: Array.from({ length: MAX_AVATAR_TEXTURES }, () => new THREE.Vector2(1, 1)) },
   uMouse: { value: new THREE.Vector2(-2, -2) }, // start offscreen
   uVelocity: { value: 0 },
   uHasImages: { value: 0 },
-  // Shifts the subject right-of-center so a left-aligned text block has room
-  // to breathe; tuned for the current hero layout, not a universal default.
   uSubjectOffset: { value: new THREE.Vector2(0.17, -0.04) },
   uSubjectScale: { value: 1.12 },
-  // Fixed-size sampler array (WebGL1 requirement) pre-filled with a 1x1
-  // transparent placeholder so it's always valid to bind, even before the
-  // real avatar images finish loading; real textures overwrite slots
-  // in-place as they arrive, see loadAvatars() below.
-  uTextures: { value: new Array(MAX_AVATAR_TEXTURES).fill(placeholderTexture()) },
-  // Starts at 0 and only ever counts avatars that have *actually* finished
-  // loading -- see loadAvatar()/revealForeground() below. The foreground
-  // layer stays discarded (uHasImages 0) until this is at least 1, so a
-  // mod-by-0 in the shader's cycle math never happens.
-  uTextureCount: { value: 0 },
-  uCycleLength: { value: GLITCH_CYCLE_SECONDS },
-  uBurstLength: { value: GLITCH_BURST_SECONDS },
-  // 1 in the hero, fades to 0 as you scroll past it -- see updateHeroFade().
+  
+  // Explicit texture slots controlled purely by JavaScript
+  uCurrentAvatar: { value: placeholderTexture() },
+  uNextAvatar: { value: placeholderTexture() },
+  uCurrentResolution: { value: new THREE.Vector2(1, 1) },
+  uNextResolution: { value: new THREE.Vector2(1, 1) },
+  
+  // Animation state driven by JavaScript
+  uTransitionProgress: { value: 0.0 },
+  uSelfTransition: { value: 0.0 },
+  uBurstLength: { value: GLITCH_BURST_SECONDS }, // kept so shader knows how long intro burst is
+  
+  // 1 in the hero, fades to 0 as you scroll past it
   uHeroFade: { value: 1 },
-  // Set once (to the clock's elapsed time) the moment loading finishes and
-  // the foreground layer starts actually drawing -- lets the shader play an
-  // intro glitch relative to "when the avatar first appears" rather than raw
-  // uTime, since asset loading can easily outlast a glitch burst on its own.
+  // Set once when the primary avatar arrives
   uRevealTime: { value: -1 }
 };
 
@@ -191,29 +182,20 @@ foregroundPlane.position.z = 2;
 foregroundPlane.renderOrder = 2;
 scene.add(foregroundPlane);
 
-// --- Asset Loading ---
-// A fixed "load all 6, then cycle through all 6" scheme meant any single
-// avatar failing to load (flaky connection, a device that struggles with one
-// particular file, whatever the cause) left a permanently blank slot in the
-// rotation -- on some phones that showed as "first couple of avatars play,
-// then it goes blank forever" once the cycle reached that gap.
-//
-// Instead, textures are packed into uTextures/uImageResolutions in the order
-// they actually finish loading (not their original AVATAR_IMAGES index), and
-// uTextureCount only ever reflects how many have *successfully* arrived so
-// far. The shader cycles mod uTextureCount, so it always loops cleanly
-// through whatever subset of avatars a given device actually managed to
-// load -- 2 on one phone, 6 on another, still just loops instead of ever
-// hitting a dead slot. The reveal (first paint of the foreground layer)
-// fires the moment the FIRST avatar succeeds, rather than waiting on every
-// one of them.
+// --- Asset Loading & State Machine ---
 const textureLoader = new THREE.TextureLoader();
-let loadedAvatarCount = 0;
-let revealed = false;
+
+const avatarState = {
+  pool: [], // Sorted by sourceIndex
+  currentSlot: null,
+  nextSlot: null,
+  phase: 'INIT', // 'INIT', 'HOLD', 'TRANSITION'
+  transitionStart: 0,
+  priorityFailed: false
+};
 
 function revealForeground() {
-  if (revealed) return;
-  revealed = true;
+  if (uniforms.uHasImages.value === 1) return;
   uniforms.uHasImages.value = 1;
   uniforms.uRevealTime.value = clock.getElapsedTime();
 
@@ -225,21 +207,53 @@ function revealForeground() {
   canvas.classList.add('is-ready');
 }
 
-function loadAvatar(path, isRetry = false) {
+function loadAvatar(path, sourceIndex, isRetry = false) {
   textureLoader.load(
     path,
     (tex) => {
-      const slot = loadedAvatarCount;
-      uniforms.uImageResolutions.value[slot].set(tex.image.width, tex.image.height);
-      uniforms.uTextures.value[slot] = tex;
-      loadedAvatarCount += 1;
-      uniforms.uTextureCount.value = loadedAvatarCount;
-      revealForeground();
+      // Force sRGB color space for correct display
+      tex.colorSpace = THREE.SRGBColorSpace;
+      
+      // Attempt to initialize texture on GPU to avoid stutter on first use
+      if (renderer.initTexture) renderer.initTexture(tex);
+      
+      const entry = {
+        sourceIndex,
+        texture: tex,
+        resolution: new THREE.Vector2(tex.image.width, tex.image.height)
+      };
+      
+      avatarState.pool.push(entry);
+      // Ensure pool always remains sorted by logical order, not network order
+      avatarState.pool.sort((a, b) => a.sourceIndex - b.sourceIndex);
+      
+      // If this is the first image to load (or primary finishes), initialize the display
+      if (avatarState.phase === 'INIT') {
+        avatarState.currentSlot = entry;
+        avatarState.nextSlot = entry;
+        avatarState.phase = 'HOLD';
+        avatarState.transitionStart = clock.getElapsedTime();
+        
+        uniforms.uCurrentAvatar.value = entry.texture;
+        uniforms.uNextAvatar.value = entry.texture;
+        uniforms.uCurrentResolution.value = entry.resolution;
+        uniforms.uNextResolution.value = entry.resolution;
+        
+        revealForeground();
+      } else if (sourceIndex === 0 && !avatarState.priorityFailed) {
+        // If the primary image finishes loading while we're already running a fallback,
+        // we DO NOT interrupt the active transition per the immutability rule.
+        // It's in the pool now, it will naturally become the next target.
+      }
     },
     undefined,
     (err) => {
+      if (sourceIndex === 0) {
+        avatarState.priorityFailed = true;
+        console.error('Priority avatar failed to load.');
+      }
       if (!isRetry) {
-        loadAvatar(path, true);
+        loadAvatar(path, sourceIndex, true);
       } else {
         console.error('Avatar failed to load after retry, skipped from the rotation:', path, err);
       }
@@ -247,7 +261,52 @@ function loadAvatar(path, isRetry = false) {
   );
 }
 
-AVATAR_IMAGES.forEach((path) => loadAvatar(path));
+AVATAR_IMAGES.forEach((path, index) => loadAvatar(path, index));
+
+// --- Transition Logic ---
+function updateGlitchTiming() {
+  if (avatarState.phase === 'INIT') return;
+  
+  const dt = clock.getDelta();
+  const now = clock.getElapsedTime();
+  const timeInPhase = now - avatarState.transitionStart;
+  
+  const holdDuration = GLITCH_CYCLE_SECONDS - GLITCH_BURST_SECONDS;
+  const transitionDuration = GLITCH_BURST_SECONDS;
+  
+  if (avatarState.phase === 'HOLD') {
+    if (timeInPhase >= holdDuration) {
+      avatarState.phase = 'TRANSITION';
+      avatarState.transitionStart = now;
+      
+      if (avatarState.pool.length <= 1) {
+        avatarState.nextSlot = avatarState.currentSlot;
+        uniforms.uSelfTransition.value = 1.0;
+      } else {
+        const currentIdx = avatarState.pool.findIndex(e => e.sourceIndex === avatarState.currentSlot.sourceIndex);
+        const nextIdx = (currentIdx >= 0) ? (currentIdx + 1) % avatarState.pool.length : 0;
+        avatarState.nextSlot = avatarState.pool[nextIdx];
+        uniforms.uSelfTransition.value = 0.0;
+      }
+      
+      uniforms.uNextAvatar.value = avatarState.nextSlot.texture;
+      uniforms.uNextResolution.value = avatarState.nextSlot.resolution;
+      uniforms.uTransitionProgress.value = 0.0;
+    }
+  } else if (avatarState.phase === 'TRANSITION') {
+    if (timeInPhase >= transitionDuration) {
+      avatarState.phase = 'HOLD';
+      avatarState.transitionStart = now;
+      
+      avatarState.currentSlot = avatarState.nextSlot;
+      uniforms.uCurrentAvatar.value = avatarState.currentSlot.texture;
+      uniforms.uCurrentResolution.value = avatarState.currentSlot.resolution;
+      uniforms.uTransitionProgress.value = 0.0;
+    } else {
+      uniforms.uTransitionProgress.value = timeInPhase / transitionDuration;
+    }
+  }
+}
 
 // --- Mouse & Velocity Physics ---
 const mouse = new THREE.Vector2(-2, -2); // Target mouse
@@ -351,6 +410,8 @@ function animate() {
   uniforms.uVelocity.value = THREE.MathUtils.lerp(uniforms.uVelocity.value, targetVelocity, 0.08);
 
   lastMousePos.copy(currentMouse);
+
+  updateGlitchTiming();
 
   renderer.render(scene, camera);
 }
