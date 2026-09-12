@@ -239,15 +239,16 @@ function loadAvatar(path, sourceIndex, isRetry = false) {
         uniforms.uNextResolution.value = entry.resolution;
         
         revealForeground();
-      } else if (sourceIndex === 0 && !avatarState.priorityFailed) {
-        // If the primary image finishes loading while we're already running a fallback,
-        // we DO NOT interrupt the active transition per the immutability rule.
-        // It's in the pool now, it will naturally become the next target.
+      }
+      
+      // Successfully loaded, queue the next one
+      if (sourceIndex + 1 < AVATAR_IMAGES.length) {
+        loadAvatar(AVATAR_IMAGES[sourceIndex + 1], sourceIndex + 1);
       }
     },
     undefined,
     (err) => {
-      if (sourceIndex === 0) {
+      if (sourceIndex === 0 && isRetry) {
         avatarState.priorityFailed = true;
         console.error('Priority avatar failed to load.');
       }
@@ -255,12 +256,19 @@ function loadAvatar(path, sourceIndex, isRetry = false) {
         loadAvatar(path, sourceIndex, true);
       } else {
         console.error('Avatar failed to load after retry, skipped from the rotation:', path, err);
+        // Load next even if this one totally failed
+        if (sourceIndex + 1 < AVATAR_IMAGES.length) {
+          loadAvatar(AVATAR_IMAGES[sourceIndex + 1], sourceIndex + 1);
+        }
       }
     }
   );
 }
 
-AVATAR_IMAGES.forEach((path, index) => loadAvatar(path, index));
+// Kick off sequential loading starting with the priority image
+if (AVATAR_IMAGES.length > 0) {
+  loadAvatar(AVATAR_IMAGES[0], 0);
+}
 
 // --- Transition Logic ---
 function updateGlitchTiming() {
