@@ -211,8 +211,7 @@ function loadAvatar(path, sourceIndex, isRetry = false) {
   textureLoader.load(
     path,
     (tex) => {
-      // Force sRGB color space for correct display
-      tex.colorSpace = THREE.SRGBColorSpace;
+      // (Removed SRGBColorSpace override so images retain original brightness)
       
       // Attempt to initialize texture on GPU to avoid stutter on first use
       if (renderer.initTexture) renderer.initTexture(tex);
